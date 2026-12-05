@@ -1,0 +1,205 @@
+# ==============================================================================
+# Core Layer 3 Multilayer Switches (Catalyst 3850) Configuration
+# Devices: CORE-SW1, CORE-SW2
+# Features: SSH Hardening, VLANs, LACP EtherChannel, SVIs, HSRP, DHCP Relay, OSPF
+# ==============================================================================
+
+# ------------------------------------------------------------------------------
+# CORE-SW1
+# ------------------------------------------------------------------------------
+enable
+configure terminal
+hostname CORE-SW1
+
+! --- Baseline & SSHv2 ---
+line console 0
+ password <CONSOLE_PASSWORD>
+ login
+ logging synchronous
+ exec-timeout 3 0
+ exit
+
+enable secret <ENABLE_SECRET>
+banner motd &NO UNAUTHORIZED ACCESS!!!&
+no ip domain-lookup
+service password-encryption
+username <ADMIN_USER> privilege 15 secret <ADMIN_PASSWORD>
+ip domain-name lab.local
+crypto key generate rsa general-keys modulus 1024
+ip ssh version 2
+
+access-list 1 permit 192.168.10.0 0.0.0.255
+access-list 1 deny any
+
+line vty 0 15
+ login local
+ transport input ssh
+ access-class 1 in
+ exit
+
+! --- VLAN Database & Downlink Trunks ---
+vlan 10
+ name MGT
+vlan 20
+ name LAN
+vlan 50
+ name WLAN
+vlan 70
+ name VOIP
+vlan 90
+ name INSIDE-SERVERS
+ exit
+
+interface range gig1/0/3-8
+ switchport mode trunk
+ exit
+
+! --- LACP EtherChannel (Active) to CORE-SW2 ---
+interface range gig1/0/9-11
+ channel-group 1 mode active
+ exit
+
+interface Port-channel 1
+ switchport mode trunk
+ exit
+
+! --- Inter-VLAN Routing (SVIs), DHCP Helper & HSRP ---
+! Note: Corrected VLAN 10 HSRP VIP to 192.168.10.1 (was 192.168.0.1 in draft notes).
+ip routing
+
+interface Vlan10
+ ip address 192.168.10.3 255.255.255.0
+ ip helper-address 10.11.11.38
+ standby 10 ip 192.168.10.1
+ exit
+
+interface Vlan20
+ ip address 172.16.0.3 255.255.0.0
+ ip helper-address 10.11.11.38
+ standby 20 ip 172.16.0.1
+ exit
+
+interface Vlan50
+ ip address 10.20.0.2 255.255.0.0
+ ip helper-address 10.11.11.38
+ standby 50 ip 10.20.0.1
+ exit
+
+interface Vlan90
+ ip address 10.11.11.34 255.255.255.224
+ standby 90 ip 10.11.11.33
+ exit
+
+! --- OSPF Dynamic Routing ---
+router ospf 35
+ router-id 1.1.1.1
+ network 10.2.2.0 0.0.0.3 area 0
+ network 10.2.2.4 0.0.0.3 area 0
+ network 192.168.10.0 0.0.0.255 area 0
+ network 172.16.0.0 0.0.255.255 area 0
+ network 10.20.0.0 0.0.255.255 area 0
+ network 10.11.11.32 0.0.0.31 area 0
+ exit
+
+end
+write memory
+
+
+# ------------------------------------------------------------------------------
+# CORE-SW2
+# ------------------------------------------------------------------------------
+enable
+configure terminal
+hostname CORE-SW2
+
+! --- Baseline & SSHv2 ---
+line console 0
+ password <CONSOLE_PASSWORD>
+ login
+ logging synchronous
+ exec-timeout 3 0
+ exit
+
+enable secret <ENABLE_SECRET>
+banner motd &NO UNAUTHORIZED ACCESS!!!&
+no ip domain-lookup
+service password-encryption
+username <ADMIN_USER> privilege 15 secret <ADMIN_PASSWORD>
+ip domain-name lab.local
+crypto key generate rsa general-keys modulus 1024
+ip ssh version 2
+
+access-list 1 permit 192.168.10.0 0.0.0.255
+access-list 1 deny any
+
+line vty 0 15
+ login local
+ transport input ssh
+ access-class 1 in
+ exit
+
+! --- VLAN Database & Downlink Trunks ---
+vlan 10
+ name MGT
+vlan 20
+ name LAN
+vlan 50
+ name WLAN
+vlan 70
+ name VOIP
+vlan 90
+ name INSIDE-SERVERS
+ exit
+
+interface range gig1/0/3-8
+ switchport mode trunk
+ exit
+
+! --- LACP EtherChannel (Passive) to CORE-SW1 ---
+interface range gig1/0/9-11
+ channel-group 1 mode passive
+ exit
+
+interface Port-channel 1
+ switchport mode trunk
+ exit
+
+! --- Inter-VLAN Routing (SVIs), DHCP Helper & HSRP ---
+ip routing
+
+interface Vlan10
+ ip address 192.168.10.2 255.255.255.0
+ ip helper-address 10.11.11.38
+ standby 10 ip 192.168.10.1
+ exit
+
+interface Vlan20
+ ip address 172.16.0.2 255.255.0.0
+ ip helper-address 10.11.11.38
+ standby 20 ip 172.16.0.1
+ exit
+
+interface Vlan50
+ ip address 10.20.0.3 255.255.0.0
+ ip helper-address 10.11.11.38
+ standby 50 ip 10.20.0.1
+ exit
+
+interface Vlan90
+ ip address 10.11.11.35 255.255.255.224
+ standby 90 ip 10.11.11.33
+ exit
+
+! --- OSPF Dynamic Routing ---
+router ospf 35
+ router-id 1.1.2.2
+ network 10.2.2.8 0.0.0.3 area 0
+ network 10.2.2.12 0.0.0.3 area 0
+ network 192.168.10.0 0.0.0.255 area 0
+ network 172.16.0.0 0.0.255.255 area 0
+ network 10.20.0.0 0.0.255.255 area 0
+ network 10.11.11.32 0.0.0.31 area 0
+ exit
+
+end
+write memory

@@ -1,0 +1,43 @@
+# ==============================================================================
+# ISP & Cloud WAN Routers OSPF Configuration
+# Devices: SEACOM-ISP, SAFARICOM-ISP, CLOUD-ROUTER
+# ==============================================================================
+
+# ------------------------------------------------------------------------------
+# 1. SEACOM ISP Router
+# ------------------------------------------------------------------------------
+configure terminal
+router ospf 35
+ router-id 1.1.3.3
+ network 105.100.50.0 0.0.0.3 area 0
+ network 105.100.50.4 0.0.0.3 area 0
+ network 20.20.20.0 0.0.0.3 area 0
+ exit
+end
+write memory
+
+# ------------------------------------------------------------------------------
+# 2. SAFARICOM ISP Router
+# ------------------------------------------------------------------------------
+configure terminal
+router ospf 35
+ router-id 1.1.4.4
+ network 197.200.100.0 0.0.0.3 area 0
+ network 197.200.100.4 0.0.0.3 area 0
+ network 30.30.30.0 0.0.0.3 area 0
+ exit
+end
+write memory
+
+# ------------------------------------------------------------------------------
+# 3. Cloud / External Internet Router
+# ------------------------------------------------------------------------------
+configure terminal
+router ospf 35
+ router-id 1.1.5.5
+ network 8.0.0.0 0.255.255.255 area 0
+ network 30.30.30.0 0.0.0.3 area 0
+ network 20.20.20.0 0.0.0.3 area 0
+ exit
+end
+write memory

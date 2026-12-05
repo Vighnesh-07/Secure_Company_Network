@@ -1,0 +1,13 @@
+# OS generated files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Cisco Packet Tracer temporary / backup files
+*.bak
+*.tmp
+~$*
+
+# Editor / IDE directories
+.vscode/
+.idea/
